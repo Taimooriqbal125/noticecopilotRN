@@ -1,0 +1,8 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'expo.modules.campusalarm'
+version = '1.0.0'
+android { namespace "expo.modules.campusalarm" }
+dependencies { implementation "androidx.core:core-ktx:1.17.0" }

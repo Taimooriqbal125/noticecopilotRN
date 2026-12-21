@@ -1,0 +1,26 @@
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { Entry } from './model';
+import { displayIssue, validateEntry, weekdays } from './model';
+export const ui = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#F7F5EF' }, content: { padding: 20, paddingBottom: 40, width: '100%', maxWidth: 640, alignSelf: 'center', gap: 12 }, title: { fontSize: 30, fontWeight: '700', color: '#252821' }, header: { fontSize: 20, fontWeight: '700', color: '#252821' }, label: { fontSize: 14, fontWeight: '700', color: '#252821' }, body: { color: '#5F6259', fontSize: 14, lineHeight: 21 }, error: { color: '#A03932', fontSize: 14, lineHeight: 20 }, card: { backgroundColor: '#FFFEFA', borderWidth: 1, borderColor: '#DCD9D0', borderRadius: 8, padding: 15, gap: 9 }, input: { borderWidth: 1, borderColor: '#D3D0C6', borderRadius: 8, backgroundColor: '#FFFEFA', minHeight: 46, paddingHorizontal: 12, color: '#252821' }, row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }, button: { backgroundColor: '#52664E', minHeight: 46, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 8 }, secondary: { backgroundColor: '#F7F5EF', borderWidth: 1, borderColor: '#A7B5A1' }, buttonText: { color: '#fff', fontWeight: '700' }, secondaryText: { color: '#40553D' }, disabled: { opacity: 0.5 }, selected: { backgroundColor: '#DDE8D8' }, image: { width: '100%', height: 220, borderRadius: 8 }, warning: { backgroundColor: '#E9EFE5', padding: 14, borderRadius: 8, gap: 5 },
+});
+export function Button({ title, onPress, disabled, secondary, loading }: { title: string; onPress: () => void; disabled?: boolean; secondary?: boolean; loading?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={[ui.button, secondary && ui.secondary, disabled && ui.disabled]}>{loading ? <ActivityIndicator color={secondary ? '#52664E' : '#fff'} /> : null}<Text style={[ui.buttonText, secondary && ui.secondaryText]}>{title}</Text></Pressable>;
+}
+export function Choice({ title, selected, onPress, disabled }: { title: string; selected: boolean; onPress: () => void; disabled?: boolean }) { return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected, disabled: !!disabled }} disabled={disabled} onPress={onPress} style={[ui.button, ui.secondary, selected && ui.selected, disabled && ui.disabled]}><Text style={ui.secondaryText}>{title}</Text></Pressable>; }
+export function EntryEditor({ entry, onChange, showErrors, scheduleOnly = false, disabled = false }: { entry: Entry; onChange: (entry: Entry) => void; showErrors: boolean; scheduleOnly?: boolean; disabled?: boolean }) {
+  const field = (key: keyof Entry, value: string) => { if (!disabled) onChange({ ...entry, [key]: value }); };
+  const errors = validateEntry(entry);
+  return <View style={ui.card}>
+    {!scheduleOnly ? <><Text style={ui.label}>Subject</Text><TextInput editable={!disabled} accessibilityLabel="Class subject" style={ui.input} value={entry.subject} placeholder="Needs review" onChangeText={v => field('subject', v)} /></> : <Text style={ui.label}>{entry.subject}</Text>}
+    <Text style={ui.label}>Weekday {entry.date ? '(optional)' : '(required for weekly)'}</Text>
+    <View style={ui.row}>{weekdays.map(d => <Choice key={d} disabled={disabled} title={d.slice(0, 3)} selected={entry.weekday === d} onPress={() => field('weekday', entry.weekday === d ? '' : d)} />)}</View>
+    <Text style={ui.label}>One-time date (YYYY-MM-DD; leave blank for weekly)</Text><TextInput editable={!disabled} accessibilityLabel="One-time date" style={ui.input} value={entry.date} onChangeText={v => field('date', v)} placeholder="Weekly" />
+    <Text style={ui.label}>Start time (24-hour HH:mm)</Text><TextInput editable={!disabled} accessibilityLabel="Start time" style={ui.input} value={entry.startTime} onChangeText={v => field('startTime', v)} placeholder="Needs review" />
+    {!scheduleOnly ? <><Text style={ui.label}>End time (HH:mm)</Text><TextInput editable={!disabled} accessibilityLabel="End time" style={ui.input} value={entry.endTime} onChangeText={v => field('endTime', v)} placeholder="Needs review" /><Text style={ui.label}>Room</Text><TextInput editable={!disabled} accessibilityLabel="Room" style={ui.input} value={entry.room} onChangeText={v => field('room', v)} placeholder="Needs review" /></> : null}
+    {entry.section ? <Text style={ui.body}>Section: {entry.section}</Text> : null}
+    {entry.reviewIssues.map((issue, i) => <Text style={ui.error} key={i}>Review: {displayIssue(issue)}</Text>)}
+    {showErrors ? errors.map((error, i) => <Text style={ui.error} key={i}>{error}</Text>) : null}
+  </View>;
+}
+export function OffsetPicker({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled?: boolean }) { return <View style={{ gap: 8 }}><Text style={ui.label}>Remind me before class</Text><View style={ui.row}>{[10, 20, 30].map(n => <Choice key={n} disabled={disabled} title={`${n} min`} selected={value === n} onPress={() => onChange(n)} />)}</View><Text style={ui.body}>For a 10:00 class, the reminder is at {`09:${String(60 - value).padStart(2, '0')}`}.</Text></View>; }
